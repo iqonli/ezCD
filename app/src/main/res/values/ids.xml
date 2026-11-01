@@ -5,4 +5,5 @@
     <item type="id" name="event_repeat_input" />
     <item type="id" name="event_reminder_input" />
     <item name="widget_save_action" type="id"/>
+    <item name="theme_fab" type="id"/><item name="theme_skip" type="id"/><item name="theme_icon" type="id"/><item name="theme_text" type="id"/>
 </resources>

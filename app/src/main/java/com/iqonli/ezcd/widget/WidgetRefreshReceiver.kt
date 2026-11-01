@@ -23,6 +23,11 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
 
         CountdownIo.execute {
             try {
+                // JobScheduler/Handler delays use elapsed time: rebase even when a wall-clock
+                // adjustment leaves the next midnight's absolute timestamp unchanged.
+                if(intent?.action in setOf(Intent.ACTION_TIME_CHANGED,Intent.ACTION_TIMEZONE_CHANGED,
+                        Intent.ACTION_BOOT_COMPLETED,Intent.ACTION_MY_PACKAGE_REPLACED)) WidgetUpdateScheduler.cancel(appContext)
+                WidgetMidnightRefresh.attempt(appContext,"broadcast:${intent?.action}")
                 val snapshot=CountdownTime.snapshot()
                 CountdownWidgetProvider.updateAllWidgets(appContext,snapshot)
                 WidgetUpdateScheduler.ensureScheduled(appContext,snapshot)
@@ -37,7 +42,7 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
                 }
                 ArrivalNotificationScheduler.ensureScheduled(appContext, snapshot)
             } catch(error: Exception) {
-                android.util.Log.e("ezCD","Widget date refresh failed",error)
+                WidgetMidnightRefresh.failure(appContext,"broadcast:${intent?.action}",error)
             } finally {
                 runCatching { WidgetUpdateScheduler.ensureScheduled(appContext,CountdownTime.snapshot()) }
                 pending.finish()

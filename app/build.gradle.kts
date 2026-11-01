@@ -8,8 +8,8 @@ android {
         applicationId = "com.iqonli.ezcd"
         minSdk = 26
         targetSdk = 34
-        versionCode = 18
-        versionName = "1.0.17"
+        versionCode = 21
+        versionName = "1.0.20"
     }
     buildTypes {
         release {

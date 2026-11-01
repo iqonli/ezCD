@@ -144,7 +144,7 @@
     <string name="ez_layout_weight_range">请输入 1–1000 的整数</string>
     <string name="ez_layout_text_color">文本颜色</string>
     <string name="ez_layout_auto_color">跟随事件</string>
-    <string name="ez_layout_top">距顶部距离（文本框中心）</string>
+    <string name="ez_layout_top">文本框中心距顶部距离</string>
     <string name="ez_layout_width">文本框宽度</string>
     <string name="ez_layout_height">文本框高度</string>
     <string name="ez_layout_alignment">框内对齐</string>
@@ -227,4 +227,5 @@
     <string name="ez_pin_placeholder_help">你也可以按下面的按钮添加一个占位小组件。</string>
     <string name="ez_pin_placeholder">添加占位小组件到桌面</string>
     <string name="ez_pin_layout_preview">小组件排版预览</string>
+    <string name="ez_layout_offset_x">文本框左右偏移</string>
 </resources>

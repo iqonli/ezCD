@@ -12,7 +12,7 @@ data class ImportedFont(val id: String, val blob: String, val fileName: String, 
 
 enum class FontStorageMode { DIRECTORY, INTERNAL, REFERENCE, UNSELECTED }
 data class FontStorage(val mode: FontStorageMode = FontStorageMode.UNSELECTED, val directory: String? = null, val root: String? = null)
-data class FontChangeResult(val pendingCleanup: Int = 0)
+data class FontChangeResult(val pendingCleanup: Int = 0,val pendingSharing: Int = 0)
 
 data class FontFamilyGroup(val key: String, val fonts: List<ImportedFont>) {
     val representative: ImportedFont by lazy(LazyThreadSafetyMode.PUBLICATION) { FontStyle.standard(fonts) }

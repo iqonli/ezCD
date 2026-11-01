@@ -5,12 +5,12 @@ import com.iqonli.ezcd.model.OpaqueColor
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Percentages refer to the actual widget bounds; all boxes remain horizontally centered. */
+/** Percentages refer to the actual widget bounds; offsetX translates the centered box by a percentage of widget width. */
 data class WidgetTextElement(
     val id: String, val source: String, val visible: Boolean = true, val content: String = "",
     val weight: Int = 400, val color: String = "auto", val top: Double = 0.0,
     val width: Double = 90.0, val height: Double = 20.0, val alignment: String = "center", val maxSize: Double = 24.0,
-    val fontId: String = "", val italic: Boolean = false,
+    val fontId: String = "", val italic: Boolean = false, val offsetX: Double = 0.0,
 )
 data class WidgetSizeLayout(val background: String = "auto", val elements: List<WidgetTextElement>)
 data class WidgetLayoutDocument(val layouts: Map<String, WidgetSizeLayout>, val renderer: String = "native")
@@ -36,10 +36,10 @@ object WidgetLayoutCodec {
         StrictLayoutJson.validate(text)
         val root = JSONObject(text)
         val version = root.getInt("version")
-        keys(root,setOf("format","version","layouts") + if(version==3) setOf("renderer") else emptySet(),"root")
+        keys(root,setOf("format","version","layouts") + if(version>=3) setOf("renderer") else emptySet(),"root")
         require(string(root,"format") == "ezcd-widget-layout") { "Unknown format" }
-        require(root.get("version") is Int && root.getInt("version") in 1..3) { "Unsupported version" }
-        val renderer=if(version==3) string(root,"renderer").also { require(it in setOf("native","bitmap")) } else "native"
+        require(root.get("version") is Int && root.getInt("version") in 1..4) { "Unsupported version" }
+        val renderer=if(version>=3) string(root,"renderer").also { require(it in setOf("native","bitmap")) } else "native"
         val sizes = root.getJSONObject("layouts")
         keys(sizes,WidgetLayoutSize.entries.map { it.key }.toSet(),"layouts")
         return WidgetLayoutDocument(WidgetLayoutSize.entries.associate { size ->
@@ -49,7 +49,7 @@ object WidgetLayoutCodec {
             val array = node.getJSONArray("elements")
             val elements = (0 until array.length()).map { index ->
                 val path = "${size.key}.elements[$index]"
-                val e = array.getJSONObject(index); keys(e,if (version == 1) elementKeys else elementKeys + "maxSize" + if(version==3) setOf("fontId","italic") else emptySet(),path)
+                val e = array.getJSONObject(index); keys(e,elementKeys + (if(version>=2) setOf("maxSize") else emptySet()) + (if(version>=3) setOf("fontId","italic") else emptySet()) + (if(version>=4) setOf("offsetX") else emptySet()),path)
                 val id = string(e,"id"); val source = string(e,"source")
                 require(id.isNotBlank()) { "$path: empty id" }
                 require(source in builtins || source == "custom") { "$path: unknown source" }
@@ -65,8 +65,9 @@ object WidgetLayoutCodec {
                 val alignment = string(e,"alignment"); require(alignment in alignments) { "$path: unknown alignment" }
                 WidgetTextElement(id,source,visible,content,weight,color,if (version == 1) top + height/2 else top,width,height,alignment,
                     if (version >= 2) number(e,"maxSize",1.0,512.0) else when(source) { "count" -> 48.0; "title" -> 18.0; "custom" -> 24.0; else -> 14.0 },
-                    if(version==3) string(e,"fontId").also { require(it.isEmpty() || it.matches(Regex("[a-f0-9]{64}:[0-9]{1,3}"))) } else "",
-                    if(version==3) e.get("italic").also { require(it is Boolean) } as Boolean else false)
+                    if(version>=3) string(e,"fontId").also { require(it.isEmpty() || it.matches(Regex("[a-f0-9]{64}:[0-9]{1,3}"))) } else "",
+                    if(version>=3) e.get("italic").also { require(it is Boolean) } as Boolean else false,
+                    if(version>=4) number(e,"offsetX",-100.0,100.0) else 0.0)
             }
             require(elements.map { it.id }.distinct().size == elements.size) { "${size.key}: duplicate text id" }
             require(builtins.all { name -> elements.count { it.source == name } == 1 }) { "${size.key}: title/count/status/date are required exactly once" }
@@ -74,17 +75,18 @@ object WidgetLayoutCodec {
         },renderer)
     }
     fun encode(document: WidgetLayoutDocument): String {
-        val extended=document.renderer!="native" || document.layouts.values.any { it.elements.any { e -> e.fontId.isNotEmpty() || e.italic } }
+        val shifted=document.layouts.values.any { it.elements.any { e -> e.offsetX!=0.0 } }
+        val extended=shifted || document.renderer!="native" || document.layouts.values.any { it.elements.any { e -> e.fontId.isNotEmpty() || e.italic } }
         val layouts = JSONObject()
         WidgetLayoutSize.entries.forEach { size ->
             val layout = document.layouts.getValue(size.key)
             layouts.put(size.key,JSONObject().put("background",layout.background).put("elements",JSONArray().apply {
-                layout.elements.forEach { e -> put(JSONObject().put("id",e.id).put("source",e.source).put("visible",e.visible)
+                layout.elements.forEach { e -> require(e.offsetX.isFinite() && e.offsetX in -100.0..100.0) { "offsetX must be -100..100" };put(JSONObject().put("id",e.id).put("source",e.source).put("visible",e.visible)
                     .put("content",e.content).put("weight",e.weight).put("color",e.color).put("top",e.top)
-                    .put("width",e.width).put("height",e.height).put("alignment",e.alignment).put("maxSize",e.maxSize).apply { if(extended) { put("fontId",e.fontId);put("italic",e.italic) } }) }
+                    .put("width",e.width).put("height",e.height).put("alignment",e.alignment).put("maxSize",e.maxSize).apply { if(extended) { put("fontId",e.fontId);put("italic",e.italic) };if(shifted) put("offsetX",e.offsetX) }) }
             }))
         }
-        return JSONObject().put("format","ezcd-widget-layout").put("version",if(extended) 3 else 2).put("layouts",layouts).apply { if(extended) put("renderer",document.renderer) }.toString(2)
+        return JSONObject().put("format","ezcd-widget-layout").put("version",if(shifted) 4 else if(extended) 3 else 2).put("layouts",layouts).apply { if(extended) put("renderer",document.renderer) }.toString(2)
     }
     private fun keys(obj: JSONObject, allowed: Set<String>, path: String) {
         val actual = obj.keys().asSequence().toSet()

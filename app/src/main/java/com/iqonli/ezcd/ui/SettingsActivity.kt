@@ -47,6 +47,7 @@ class SettingsActivity : BaseActivity() {
         controls += NativeUi.preference(body,getString(R.string.ez_auto_backup)) { showAutoBackup() }
         controls += NativeUi.preference(body,getString(R.string.ez_widget_library)) { startActivity(Intent(this,com.iqonli.ezcd.widget.WidgetLibraryActivity::class.java)) }
         controls += NativeUi.preference(body,getString(R.string.ez_fonts)) { startActivity(com.iqonli.ezcd.fonts.FontManagerActivity.intent(this)) }
+        controls += NativeUi.preference(body,getString(R.string.ez_laboratory)) { startActivity(Intent(this,LaboratoryActivity::class.java)) }
         NativeUi.preference(body, getString(R.string.ez_about)) { startActivity(Intent(this, AboutActivity::class.java)) }
         consume(); confirmImport()
     }

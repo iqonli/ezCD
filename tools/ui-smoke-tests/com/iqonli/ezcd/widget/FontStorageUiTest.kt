@@ -341,7 +341,7 @@ class FontStorageUiTest {
         val outside=store.find(font.id)!!;assertEquals("content",Uri.parse(outside.source!!.uri).scheme)
         assertNotNull(store.typeface(outside))
         store.switchStorage(FontStorageMode.INTERNAL)
-        assertEquals(1,provider.docs.size);assertNotNull(store.typeface(store.find(font.id)!!))
+        assertEquals(2,provider.docs.size);assertTrue(provider.docs.values.any { it.name=="ezcd-fonts.json" });assertNotNull(store.typeface(store.find(font.id)!!))
     }
 
     @Test fun safFailurePreservesOldStorageAndDeferredDeletionRetriesWithoutLosingNewCopy() {
@@ -353,6 +353,6 @@ class FontStorageUiTest {
         provider.failDeletes=true
         val result=store.switchStorage(FontStorageMode.INTERNAL)
         assertTrue(result.pendingCleanup>0);assertNotNull(store.typeface(store.find(font.id)!!))
-        provider.failDeletes=false;store.fonts();assertEquals(1,provider.docs.size)
+        provider.failDeletes=false;store.fonts();assertEquals(2,provider.docs.size)
     }
 }

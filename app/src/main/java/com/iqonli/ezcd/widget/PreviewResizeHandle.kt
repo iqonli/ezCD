@@ -10,6 +10,7 @@ internal class PreviewResizeHandle(context: Context,private val change: (Int)->U
     private var lastY=0f
     init { isFocusable=true;isClickable=true;contentDescription=context.getString(R.string.ez_preview_resize) }
     override fun onDraw(canvas: Canvas) {
+        paint.color=com.iqonli.ezcd.ui.ThemeColors.accent(context)
         val half=NativeUi.dp(context,20).toFloat();val y=height/2f;val h=NativeUi.dp(context,2).toFloat()
         canvas.drawRoundRect(width/2f-half,y-h,width/2f+half,y+h,h,h,paint)
     }

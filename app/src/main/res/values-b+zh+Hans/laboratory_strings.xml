@@ -1,0 +1,8 @@
+<resources>
+<string name="ez_laboratory">实验室</string>
+<string name="ez_theme_color">更改主题色</string>
+<string name="ez_crazy_name">Crazy Mode</string>
+<string name="ez_crazy_description">开启后，将以最高规格刷新桌面小组件</string>
+<string name="ez_crazy_notification">正在加强刷新桌面小组件，点击进入实验室。</string>
+<string name="ez_crazy_start_failed">Crazy Mode 启动失败。</string>
+</resources>

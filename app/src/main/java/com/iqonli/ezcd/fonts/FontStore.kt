@@ -17,7 +17,7 @@ class FontStore(context: Context) {
     private val files = FontFiles(this.context)
     private data class Cleanup(val root: String?, val files: List<String>)
     private data class State(val storage: FontStorage = FontStorage(), val fonts: List<ImportedFont> = emptyList(),
-        val cleanup: List<Cleanup> = emptyList(), val staging: String? = null)
+        val cleanup: List<Cleanup> = emptyList(), val staging: String? = null, val sharePending: List<String> = emptyList())
 
     fun fonts(): List<ImportedFont> = synchronized(lock) { recover().fonts }
     fun storage(): FontStorage = synchronized(lock) { recover().storage }
@@ -48,6 +48,7 @@ class FontStore(context: Context) {
             val restored = metadata.map { ImportedFont("$hash:${it.faceIndex}", hash, old.first().fileName, it, currentSource) }
             require(state.fonts.count { it.blob != hash } + restored.size <= MAX_FONTS) { "Too many imported fonts" }
             writeState(state.copy(fonts = state.fonts.filterNot { it.blob == hash } + restored))
+            if(sharingBatchDepth==0) recover()
             return@synchronized restored.count { font -> old.none { it.id == font.id } } to old.size
         }
         val name = originalName.replace('\\', '/').substringAfterLast('/').filter { !it.isISOControl() }.take(256).ifBlank { "font.ttf" }
@@ -72,6 +73,7 @@ class FontStore(context: Context) {
                 throw error
             }
         }
+        if(sharingBatchDepth==0) recover()
         additions.size to 0
     }
 
@@ -80,13 +82,14 @@ class FontStore(context: Context) {
         progress(0)
         val before = recover()
         check(before.staging == null) { "A previous font operation still needs cleanup" }
-        if (mode == before.storage.mode && (mode != FontStorageMode.DIRECTORY || parent == before.storage.directory)) return@synchronized FontChangeResult(before.cleanup.size)
+        if (mode == before.storage.mode && (mode != FontStorageMode.DIRECTORY || parent == before.storage.directory)) return@synchronized FontChangeResult(before.cleanup.size,before.sharePending.size)
         if (mode == FontStorageMode.REFERENCE) {
             val deleting = before.storage.mode == FontStorageMode.INTERNAL || deleteDirectory
             val cleanup = if (deleting) listOf(cleanupFor(before)) else emptyList()
-            writeState(before.copy(storage = FontStorage(FontStorageMode.REFERENCE), fonts = emptyList(), cleanup = before.cleanup + cleanup))
+            writeState(before.copy(storage = FontStorage(FontStorageMode.REFERENCE), fonts = emptyList(), cleanup = before.cleanup + cleanup),previousStorage=before.storage)
         } else {
             require(mode != FontStorageMode.DIRECTORY || !parent.isNullOrBlank())
+            if(mode==FontStorageMode.DIRECTORY) SharedFontPublisher(context).validateDestination(checkNotNull(parent))
             val root = files.createRoot(mode, parent)
             var committed = false
             try {
@@ -100,7 +103,7 @@ class FontStore(context: Context) {
                 val migrated = before.fonts.map { it.copy(source = FontSource(targets.getValue(it.blob))) }
                 val cleanup = if (before.storage.mode == FontStorageMode.REFERENCE) emptyList() else listOf(cleanupFor(before))
                 writeState(before.copy(storage = FontStorage(mode, if (mode == FontStorageMode.DIRECTORY) parent else null, root), fonts = migrated,
-                    cleanup = before.cleanup + cleanup, staging = null))
+                    cleanup = before.cleanup + cleanup, staging = null),previousStorage=before.storage)
                 committed = true
             } finally {
                 if (!committed) {
@@ -109,7 +112,7 @@ class FontStore(context: Context) {
                 }
             }
         }
-        val result = FontChangeResult(recover().cleanup.size)
+        val result = recover().let { FontChangeResult(it.cleanup.size,it.sharePending.size) }
         progress(100)
         result
     }
@@ -123,7 +126,7 @@ class FontStore(context: Context) {
         val cleanup = if (state.storage.mode == FontStorageMode.REFERENCE || removed.isEmpty()) emptyList() else listOf(Cleanup(null, removed))
         writeState(state.copy(fonts = remaining, cleanup = state.cleanup + cleanup))
         progress(80)
-        val result = FontChangeResult(recover().cleanup.size)
+        val result = recover().let { FontChangeResult(it.cleanup.size,it.sharePending.size) }
         progress(100)
         result
     }
@@ -132,11 +135,18 @@ class FontStore(context: Context) {
     private fun recover(): State {
         var state = readState()
         state.staging?.let { root ->
-            if (runCatching { files.cleanStaging(root) }.isSuccess) { state = state.copy(staging = null); writeState(state) }
+            if (runCatching { files.cleanStaging(root) }.isSuccess) { state = state.copy(staging = null); writeState(state,false) }
         }
-        if (state.cleanup.isNotEmpty()) {
+        if(sharingBatchDepth==0 && state.sharePending.isNotEmpty()) {
+            val publisher=SharedFontPublisher(context)
+            val ordered=state.sharePending.filterNot { it==state.storage.directory }+state.sharePending.filter { it==state.storage.directory }
+            val pending=ordered.filter { parent -> runCatching { publisher.publish(parent,state.storage,state.fonts) }
+                .onFailure { android.util.Log.w("ezCD","Shared font catalog is pending",it) }.isFailure }
+            if(pending!=state.sharePending) { state=state.copy(sharePending=pending);writeState(state,false) }
+        }
+        if (state.sharePending.isEmpty() && state.cleanup.isNotEmpty()) {
             val pending = state.cleanup.filter { runCatching { files.cleanup(it.root, it.files) }.isFailure }
-            if (pending != state.cleanup) { state = state.copy(cleanup = pending); writeState(state) }
+            if (pending != state.cleanup) { state = state.copy(cleanup = pending); writeState(state,false) }
         }
         return state
     }
@@ -164,14 +174,40 @@ class FontStore(context: Context) {
         val cleanup = root.getJSONArray("cleanup"); require(cleanup.length() <= MAX_FONTS)
         return State(FontStorage(FontStorageMode.valueOf(root.getString("mode")), root.optional("directory"), root.optional("root")), fonts,
             List(cleanup.length()) { i -> val job = cleanup.getJSONObject(i); val paths = job.getJSONArray("files"); require(paths.length() <= MAX_FONTS)
-                Cleanup(job.optional("root"), List(paths.length()) { paths.getString(it) }) }, root.optional("staging"))
+                Cleanup(job.optional("root"), List(paths.length()) { paths.getString(it) }) }, root.optional("staging"), if(root.has("sharePending")) {
+                val pending=root.getJSONArray("sharePending");require(pending.length()<=MAX_FONTS)
+                List(pending.length()) { pending.getString(it) }.distinct()
+            } else if(root.getString("mode")==FontStorageMode.DIRECTORY.name) listOfNotNull(root.optional("directory")) else emptyList())
     }
 
-    private fun writeState(state: State) {
+    /** Publish once for a whole ZIP/batch; each file still commits a recovery journal. */
+    internal fun <T> batchSharing(block: () -> T): T {
+        synchronized(lock) { sharingBatchDepth++ }
+        try { return block() }
+        finally { synchronized(lock) { sharingBatchDepth--;if(sharingBatchDepth==0) runCatching { recover() }.onFailure { android.util.Log.w("ezCD","Cannot finish shared font batch",it) } } }
+    }
+
+    fun pendingSharing(): Int = synchronized(lock) { runCatching { readState().sharePending.size }.getOrDefault(0) }
+
+    fun syncSharing(): FontChangeResult = synchronized(lock) {
+        val before=readState()
+        val parent=before.storage.directory.takeIf { before.storage.mode==FontStorageMode.DIRECTORY }
+        val needs=parent?.takeUnless { SharedFontPublisher(context).isPublished(it) }
+        val pending=(before.sharePending+listOfNotNull(needs)).distinct()
+        if(pending!=before.sharePending) writeState(before.copy(sharePending=pending),false)
+        val state=recover();FontChangeResult(state.cleanup.size,state.sharePending.size)
+    }
+
+    private fun writeState(input: State,sharingChanged: Boolean=true,previousStorage: FontStorage?=null) {
+        val state=if(sharingChanged) {
+            val parents=listOfNotNull(previousStorage,input.storage).filter { it.mode==FontStorageMode.DIRECTORY }.mapNotNull { it.directory }
+            input.copy(sharePending=(input.sharePending+parents).distinct())
+        } else input
         check(directory.isDirectory || directory.mkdirs())
         val raw = JSONObject().put("version", 2).put("mode", state.storage.mode.name)
             .put("directory", state.storage.directory ?: JSONObject.NULL).put("root", state.storage.root ?: JSONObject.NULL)
             .put("staging", state.staging ?: JSONObject.NULL)
+            .put("sharePending",JSONArray(state.sharePending))
             .put("cleanup", JSONArray().apply { state.cleanup.forEach { job -> put(JSONObject().put("root", job.root ?: JSONObject.NULL).put("files", JSONArray(job.files))) } })
             .put("fonts", JSONArray().apply { state.fonts.forEach { f ->
                 val source = checkNotNull(f.source)
@@ -181,14 +217,15 @@ class FontStore(context: Context) {
                     .put("names", JSONObject().apply { f.metadata.names.forEach { (id, text) -> put(id.toString(), text) } })
                     .put("axes", JSONArray().apply { f.metadata.axes.forEach { a -> put(JSONObject().put("tag", a.tag).put("min", a.minimum).put("default", a.default).put("max", a.maximum)) } }))
             } }).toString().toByteArray(Charsets.UTF_8)
-        require(raw.size <= MAX_INDEX_BYTES)
+        require(raw.size <= MAX_INDEX_BYTES && state.sharePending.size <= MAX_FONTS)
         val stream = index.startWrite()
-        try { stream.write(raw); index.finishWrite(stream); FontRuntime.invalidate() } catch (error: Exception) { index.failWrite(stream); throw error }
+        try { stream.write(raw); index.finishWrite(stream); if(sharingChanged) FontRuntime.invalidate() } catch (error: Exception) { index.failWrite(stream); throw error }
     }
 
     private fun JSONObject.optional(key: String): String? = if (isNull(key)) null else getString(key)
     companion object {
         private val lock = Any()
+        private var sharingBatchDepth=0
         private const val MAX_INDEX_BYTES = 8 * 1024 * 1024
         private const val MAX_FONTS = 2048
     }

@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
 
@@ -47,6 +49,8 @@
         <activity android:name=".widget.WidgetLibraryActivity" android:exported="false"/>
         <activity android:name=".widget.WidgetLibraryEditorActivity" android:exported="false"/>
         <activity android:name=".ui.SettingsActivity" android:exported="false" />
+        <activity android:name=".ui.LaboratoryActivity" android:exported="false" />
+        <service android:name=".widget.CrazyRefreshService" android:exported="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled foreground service to keep home screen date widgets responsive to clock changes while the screen is on." /></service>
         <activity android:name=".fonts.FontManagerActivity" android:exported="false" />
         <activity android:name=".fonts.FontSelectorActivity" android:exported="false" />
         <activity android:name=".fonts.FontPreviewActivity" android:exported="false" />
@@ -345,6 +349,8 @@
             <meta-data android:name="ezcd.widget.size.16x16" android:resource="@xml/pin_size_16_16" />
             <!-- END GENERATED PIN SIZES -->
         </receiver>
+
+        <service android:name=".widget.WidgetRefreshJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
 
         <receiver
             android:name=".widget.WidgetRefreshReceiver"

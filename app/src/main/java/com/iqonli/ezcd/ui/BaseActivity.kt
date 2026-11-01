@@ -23,7 +23,7 @@ abstract class BaseActivity : Activity() {
             backCallback = callback
         }
     }
-    override fun onResume() { super.onResume();com.iqonli.ezcd.fonts.AppFonts.watch(window);com.iqonli.ezcd.fonts.AppFonts.refresh(this) }
+    override fun onResume() { super.onResume();com.iqonli.ezcd.fonts.AppFonts.watch(window);com.iqonli.ezcd.fonts.AppFonts.refresh(this);ThemeColors.watch(this);invalidateOptionsMenu();if(com.iqonli.ezcd.widget.CrazyMode.enabled(this)) com.iqonli.ezcd.widget.CrazyMode.sync(this,true) }
     override fun onContentChanged() {
         super.onContentChanged()
         fun visit(v: android.view.View) {
@@ -32,6 +32,7 @@ abstract class BaseActivity : Activity() {
         }
         window?.decorView?.let(::visit)
         com.iqonli.ezcd.fonts.AppFonts.watch(window)
+        ThemeColors.watch(this)
     }
     protected open fun navigateBack() { finish() }
     @Deprecated("Platform back compatibility for Android 12 and below.")

@@ -1,0 +1,1 @@
+<resources><string name="ez_font_share_pending">Fonts updated; shared catalog sync pending. Open Font management to retry.</string><string name="ez_font_share_hint">The selected directory contains ezcd-fonts.json for compatible apps. Each app must be granted access to this directory.</string></resources>

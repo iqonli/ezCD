@@ -18,7 +18,7 @@
   <string name="ez_font_sample">中國智造，慧及全球</string>
   <string name="ez_font_sample_size">%1$d sp：%2$s</string>
   <string name="ez_font_loading">正在讀取字型…</string>
-  <string name="ez_font_axes">可變軸</string>
+  <string name="ez_font_axes">變化軸</string>
   <string name="ez_font_close">關閉</string>
   <string name="ez_font_storage">儲存位置</string>
   <string name="ez_font_choose_directory">選擇目錄</string>
@@ -35,7 +35,7 @@
   <string name="ez_font_storage_done">已更新。</string>
   <string name="ez_font_action_error">操作失敗。</string>
   <string name="ez_font_cleanup_pending">已更新，舊檔案待清理。</string>
-  <string name="ez_font_reference_permission">無法保留讀取授權，請用系統選擇器或複製儲存。</string>
+  <string name="ez_font_reference_permission">無法保留讀取授權，請使用系統檔案選擇器，或選擇會複製檔案的儲存位置。</string>
   <string name="ez_font_source_changed">字型已變更或遺失。</string>
   <string name="ez_font_selected">已選擇 %1$d 個字型</string>
   <string name="ez_font_delete_references">刪除所選字型的清單記錄？原始檔案將會保留。</string>
@@ -59,7 +59,7 @@
   <string name="ez_font_system">系統字型</string>
   <string name="ez_font_restore">恢復預設</string>
   <string name="ez_font_app_display">應用程式顯示字型</string>
-  <string name="ez_widget_renderer">切換小工具繪製方式</string>
+  <string name="ez_widget_renderer">切換小工具算繪方式</string>
   <string name="ez_widget_native">原生</string>
   <string name="ez_widget_bitmap">點陣圖</string>
   <string name="ez_font_italic">斜體</string>

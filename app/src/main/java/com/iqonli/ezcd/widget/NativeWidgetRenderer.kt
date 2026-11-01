@@ -28,7 +28,7 @@ internal object NativeWidgetRenderer {
     fun box(e: WidgetTextElement,w: Int,h: Int): Rect {
         val width=(w*e.width/100).roundToInt().coerceAtLeast(1)
         val height=(h*e.height/100).roundToInt().coerceAtLeast(1)
-        val left=(w-width)/2; val top=(h*e.top/100-height/2.0).roundToInt()
+        val left=(w-width)/2+(w*e.offsetX/100).roundToInt(); val top=(h*e.top/100-height/2.0).roundToInt()
         return Rect(left,top,left+width,top+height)
     }
     fun color(e: WidgetTextElement,layout: WidgetSizeLayout,event: CountdownEvent?): Int = when(e.color) {
@@ -50,11 +50,10 @@ internal object NativeWidgetRenderer {
                 val text=if (e.source == "custom") e.content else texts.getValue(e.source)
                 if (text.isNotEmpty()) {
                     val rect=box(e,w,h)
-                    val child=RemoteViews(context.packageName,if ('\n' in text) R.layout.widget_native_multiline else R.layout.widget_native_text)
+                    val child=RemoteViews(context.packageName,textLayout('\n' in text,e.alignment))
                     child.setViewPadding(R.id.nativeBox,rect.left,rect.top,w-rect.right,h-rect.bottom)
                     child.setTextViewText(R.id.nativeText,styled(context,text,e.weight))
                     child.setTextColor(R.id.nativeText,color(e,layout,event))
-                    child.setInt(R.id.nativeText,"setGravity",gravity(e.alignment))
                     child.setTextViewTextSize(R.id.nativeText,TypedValue.COMPLEX_UNIT_PX,fit(context,text,e,rect.width(),rect.height()))
                     addView(R.id.nativeTexts,child)
                 }
@@ -62,6 +61,14 @@ internal object NativeWidgetRenderer {
             setContentDescription(R.id.widgetRoot,if (event == null) "$placeholderTitle, -" else WidgetEventContentFactory.from(event,today).description(context))
         }
     }
+    // TextView.setGravity is not a RemoteViews method on our minimum supported Android.
+    // XML variants keep all nine alignments working without hidden reflection calls.
+    private fun textLayout(multiline: Boolean,alignment: String): Int {
+        val layouts=if(multiline) multilineLayouts else singlelineLayouts
+        return layouts[WidgetLayoutCodec.alignments.indexOf(alignment).coerceAtLeast(0)]
+    }
+    private val singlelineLayouts=intArrayOf(R.layout.widget_native_text_tl,R.layout.widget_native_text_tc,R.layout.widget_native_text_tr,R.layout.widget_native_text_ml,R.layout.widget_native_text,R.layout.widget_native_text_mr,R.layout.widget_native_text_bl,R.layout.widget_native_text_bc,R.layout.widget_native_text_br)
+    private val multilineLayouts=intArrayOf(R.layout.widget_native_multiline_tl,R.layout.widget_native_multiline_tc,R.layout.widget_native_multiline_tr,R.layout.widget_native_multiline_ml,R.layout.widget_native_multiline,R.layout.widget_native_multiline_mr,R.layout.widget_native_multiline_bl,R.layout.widget_native_multiline_bc,R.layout.widget_native_multiline_br)
     internal fun texts(context: Context,event: CountdownEvent?,today: LocalDate,placeholderTitle: String=context.getString(R.string.widget_select_event)): Map<String,String> {
         val value=event?.let { EventCountResolver.resolve(it,today) }
         return mapOf("title" to (event?.title ?: placeholderTitle),"count" to (value?.magnitude?.toString() ?: "-"),

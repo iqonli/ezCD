@@ -57,6 +57,7 @@ class MainActivity : BaseActivity() {
         list.setOnItemLongClickListener { _, _, index, _ -> actions(events[index]); true }
         frame.addView(root, FrameLayout.LayoutParams(-1, -1))
         val fab = TextView(this).apply {
+            setTag(R.id.theme_fab,true)
             text = "+"; textSize = 32f; gravity = android.view.Gravity.CENTER; setTextColor(-1)
             contentDescription = getString(R.string.ez_add); isClickable = true; isFocusable = true
             val circle = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0xff2196f3.toInt()) }

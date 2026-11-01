@@ -5,9 +5,9 @@
   <string name="ez_pin_height">Height</string>
   <string name="ez_pin_cells">cells</string>
   <string name="ez_pin_range">%1$d–%2$d</string>
-  <string name="ez_pin_grid">Desktop grid: %1$d × %2$d cells</string>
-  <string name="ez_pin_grid_unknown">The launcher has not provided its grid limits. Final size is confirmed by the launcher; you can resize it on the desktop.</string>
-  <string name="ez_pin_permission_denied">Creating desktop shortcuts is disabled. Allow it in app permissions before adding the widget.</string>
-  <string name="ez_pin_open_permissions">Permissions</string>
-  <string name="ez_pin_old_system">On this Android version, add the widget first, then resize it on the desktop.</string>
+  <string name="ez_pin_grid">Home screen layout: %1$d × %2$d cells</string>
+  <string name="ez_pin_grid_unknown">The launcher has not provided its grid limits. The final size depends on the launcher; you can resize the widget on the home screen after adding it.</string>
+  <string name="ez_pin_permission_denied">The system has blocked home screen shortcuts. Allow them in app permissions first.</string>
+  <string name="ez_pin_open_permissions">Open settings</string>
+  <string name="ez_pin_old_system">On this Android version, add the widget first, then resize it on the home screen.</string>
 </resources>

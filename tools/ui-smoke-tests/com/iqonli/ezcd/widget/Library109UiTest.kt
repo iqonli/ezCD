@@ -26,7 +26,7 @@ class Library109UiTest {
     @Test fun localizedPoolLabelsRetainExactQuotesAndLowercaseEnglish() {
         val cases=mapOf("zh-Hans" to listOf("“剩余”","“今天”","“已过”","日期显示 可用%yyyy% %mm% %dd%"),
             "zh-Hant" to listOf("“剩餘”","“今天”","“已過”","日期顯示 可用%yyyy% %mm% %dd%"),
-            "en" to listOf("\"left\"","\"today\"","\"passed\"","Date display Available %yyyy% %mm% %dd%"))
+            "en" to listOf("\"left\"","\"today\"","\"passed\"","Date display — available: %yyyy% %mm% %dd%"))
         cases.forEach { (tag,expected) ->
             val c=context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) })
             assertEquals(expected,listOf(R.string.ez_pool_left,R.string.ez_pool_today,R.string.ez_pool_passed,R.string.ez_pool_date).map(c::getString))

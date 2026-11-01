@@ -138,7 +138,7 @@ open class WidgetConfigActivity : BaseActivity() {
     }
     override fun onDestroy() { fontOverlay?.hide();android.view.Choreographer.getInstance().removeFrameCallback(previewFrameCallback);exitDialog?.dismiss(); if (::session.isInitialized) session.save.onChanged=null; generation++; handler.removeCallbacksAndMessages(null); if (isFinishing && ::session.isInitialized) { val file=draftFile(); CountdownIo.execute { android.util.AtomicFile(file).delete() } }; super.onDestroy() }
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(0,R.id.widget_save_action,0,R.string.ez_save).setIcon(R.drawable.ic_action_save).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.add(0,R.id.widget_save_action,0,R.string.ez_save).setIcon(com.iqonli.ezcd.ui.NativeUi.themedIcon(this,R.drawable.ic_action_save)).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         return true
     }
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
@@ -294,7 +294,7 @@ open class WidgetConfigActivity : BaseActivity() {
         val tools=LinearLayout(this)
         fun tool(icon: Int,label: Int,click: (ImageButton)->Unit): ImageButton {
             val button=ImageButton(this).apply {
-                setImageResource(icon);contentDescription=getString(label);background=getDrawable(android.R.drawable.list_selector_background)
+                setImageResource(icon);setTag(R.id.theme_icon,true);contentDescription=getString(label);background=getDrawable(android.R.drawable.list_selector_background)
                 setPadding(NativeUi.dp(context,9),NativeUi.dp(context,9),NativeUi.dp(context,9),NativeUi.dp(context,9))
                 setOnClickListener { click(this) }
             }
@@ -510,10 +510,12 @@ open class WidgetConfigActivity : BaseActivity() {
         },LinearLayout.LayoutParams(-1,-2))
         geometry(R.string.ez_max_font_size,e.maxSize,1.0,512.0,"sp") { n -> updateElement { it.copy(maxSize=n) } }
         geometry(R.string.ez_layout_top,e.top,0.0,200.0) { n -> updateElement { it.copy(top=n) } }
+        geometry(R.string.ez_layout_offset_x,e.offsetX,-100.0) { n -> updateElement { it.copy(offsetX=n) } }
         geometry(R.string.ez_layout_width,e.width,.1) { n -> updateElement { it.copy(width=n) } }
         geometry(R.string.ez_layout_height,e.height,.1) { n -> updateElement { it.copy(height=n) } }
         parameterLabel(properties,getString(R.string.ez_layout_alignment))
         val labels=listOf(R.string.ez_align_tl,R.string.ez_align_tc,R.string.ez_align_tr,R.string.ez_align_ml,R.string.ez_align_mc,R.string.ez_align_mr,R.string.ez_align_bl,R.string.ez_align_bc,R.string.ez_align_br)
+        val alignmentButtons=mutableListOf<ToggleButton>()
         repeat(3) { r ->
             val line=LinearLayout(this); properties.addView(line)
             repeat(3) { c ->
@@ -521,7 +523,8 @@ open class WidgetConfigActivity : BaseActivity() {
                 line.addView(ToggleButton(this).apply {
                     NativeUi.flat(this);isAllCaps=false; textOn=getString(labels[index]); textOff=textOn; text=textOn
                     isChecked=element().alignment == alignment
-                    setOnClickListener { updateElement { it.copy(alignment=alignment) }; buildProperties() }
+                    alignmentButtons.add(this)
+                    setOnClickListener { updateElement { it.copy(alignment=alignment) };alignmentButtons.forEachIndexed { i,b -> b.isChecked=i==index } }
                 },LinearLayout.LayoutParams(0,NativeUi.dp(this,48),1f))
             }
         }
@@ -529,22 +532,22 @@ open class WidgetConfigActivity : BaseActivity() {
     private fun geometry(label: Int,value: Double,min: Double,maxValue: Double=100.0,unit: String="%",change: (Double)->Unit) {
         val row=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL }; properties.addView(row)
         parameterLabel(row,getString(label)).layoutParams=LinearLayout.LayoutParams(0,-2,1f)
-        val field=EditText(this).apply { inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL; setSingleLine(true); setText(format(value)); contentDescription=getString(label) }
+        val field=EditText(this).apply { inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or (if(min<0) InputType.TYPE_NUMBER_FLAG_SIGNED else 0); setSingleLine(true);setSelectAllOnFocus(true);setText(format(value)); contentDescription=getString(label) }
         row.addView(field,LinearLayout.LayoutParams(NativeUi.dp(this,85),-2))
         row.addView(TextView(this).apply { text=unit })
-        val slider=SeekBar(this).apply { max=(maxValue*10).roundToInt(); progress=(value*10).roundToInt();contentDescription=getString(label) }
+        val slider=SeekBar(this).apply { max=((maxValue-min)*10).roundToInt(); progress=((value-min)*10).roundToInt();contentDescription=getString(label) }
         properties.addView(slider,LinearLayout.LayoutParams(-1,NativeUi.dp(this,40)))
         var updating=false
         watch(field) { raw ->
             if (!updating) {
                 val number=raw.toDoubleOrNull()?.takeIf { it.isFinite() && it in min..maxValue }
                 field.error=if (number == null) "${format(min)}–${format(maxValue)}" else null
-                if (number != null) { slider.progress=(number*10).roundToInt(); change(number) }
+                if (number != null) { slider.progress=((number-min)*10).roundToInt(); change(number) }
             }
         }
         slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?,progress: Int,fromUser: Boolean) {
-                if (fromUser) { val n=(progress/10.0).coerceAtLeast(min); updating=true; field.setText(format(n)); field.error=null; updating=false; change(n);if(label==R.string.ez_max_font_size) showFontPreview() }
+                if (fromUser) { val n=(min+progress/10.0).coerceIn(min,maxValue); updating=true; field.setText(format(n)); field.error=null; updating=false; change(n);if(label==R.string.ez_max_font_size) showFontPreview() }
             }
             override fun onStartTrackingTouch(bar: SeekBar?) { if(label==R.string.ez_max_font_size) showFontPreview() }
             override fun onStopTrackingTouch(bar: SeekBar?) { if(label==R.string.ez_max_font_size) fontOverlay?.hide() }

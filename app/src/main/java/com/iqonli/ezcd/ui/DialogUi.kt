@@ -37,6 +37,7 @@ internal object DialogUi {
             if(view is ViewGroup) for(i in 0 until view.childCount) visit(view.getChildAt(i))
         }
         visit(root)
+        ThemeColors.applyTree(root)
         com.iqonli.ezcd.fonts.AppFonts.watch(dialog.window)
     }
 }

@@ -15,7 +15,7 @@ class EzcdApplication: Application(),Application.ActivityLifecycleCallbacks {
     private val enter=Runnable { if(started>0) AutoBackup.request(this,true) }
     override fun onCreate() {
         super.onCreate()
-        com.iqonli.ezcd.fonts.FontIo.submit({ com.iqonli.ezcd.fonts.FontCache.clean(this) }) { }
+        com.iqonli.ezcd.fonts.FontIo.submit({ com.iqonli.ezcd.fonts.FontCache.clean(this);com.iqonli.ezcd.fonts.FontStore(this).syncSharing() }) { }
         CountdownIo.execute { runCatching { com.iqonli.ezcd.share.ShareImageStore.prune(this) } }
         CountdownIo.execute { runCatching { BackupArchiveService(this).recover();com.iqonli.ezcd.widget.WidgetLibraryStore(this).sync() }.onFailure { android.util.Log.e("ezCD","Backup recovery failed",it) } }
         val clock=com.iqonli.ezcd.widget.WidgetRefreshReceiver()
@@ -24,10 +24,13 @@ class EzcdApplication: Application(),Application.ActivityLifecycleCallbacks {
             addAction(android.content.Intent.ACTION_SCREEN_ON);addAction(android.content.Intent.ACTION_USER_PRESENT)
         }
         if(Build.VERSION.SDK_INT>=33) registerReceiver(clock,filter,RECEIVER_NOT_EXPORTED) else registerReceiver(clock,filter)
-        CountdownIo.execute { runCatching {
-            com.iqonli.ezcd.widget.CountdownWidgetProvider.updateAllWidgets(this)
-            com.iqonli.ezcd.widget.WidgetUpdateScheduler.ensureScheduled(this)
-        }.onFailure { android.util.Log.e("ezCD","Cannot initialize widget date refresh",it) } }
+        CountdownIo.execute {
+            runCatching { com.iqonli.ezcd.widget.CountdownWidgetProvider.updateAllWidgets(this) }
+                .onFailure { com.iqonli.ezcd.widget.WidgetMidnightRefresh.failure(this,"startup-render",it) }
+            // A broken widget must not prevent tomorrow's alarm/fallback registration.
+            runCatching { com.iqonli.ezcd.widget.WidgetUpdateScheduler.ensureScheduled(this) }
+                .onFailure { com.iqonli.ezcd.widget.WidgetMidnightRefresh.failure(this,"startup-schedule",it) }
+        }
         registerActivityLifecycleCallbacks(this)
     }
     override fun onActivityStarted(activity: Activity) {

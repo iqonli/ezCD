@@ -11,6 +11,7 @@ import com.iqonli.ezcd.R
 
 /** Framework Views with the app light Material theme and native touch feedback. */
 object NativeUi {
+    fun themedIcon(context: Context,id: Int)=context.getDrawable(id)?.mutate()?.apply { if(ThemeColors.custom(context)!=null) setTint(ThemeColors.actionColor(context)) }
     fun flat(view: View) { view.stateListAnimator=null;view.elevation=0f;view.translationZ=0f }
     fun rounded(view: View,radius: Float) {
         view.outlineProvider=object: android.view.ViewOutlineProvider() { override fun getOutline(v: View,o: android.graphics.Outline) { o.setRoundRect(0,0,v.width,v.height,radius) } }
@@ -101,7 +102,7 @@ object NativeUi {
     fun actionIcon(context: Context, systemName: String, fallback: Int): android.graphics.drawable.Drawable {
         val systemId = context.resources.getIdentifier(systemName,"drawable","android")
         val system = if (systemId == 0) null else runCatching { context.getDrawable(systemId) }.getOrNull()
-        return checkNotNull(system ?: context.getDrawable(fallback)).mutate().apply { setTint(0xFF1976D2.toInt()) }
+        return checkNotNull(system ?: context.getDrawable(fallback)).mutate().apply { setTint(ThemeColors.actionColor(context)) }
     }
     fun message(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 }

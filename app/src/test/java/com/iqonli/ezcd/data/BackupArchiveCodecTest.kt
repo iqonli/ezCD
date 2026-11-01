@@ -11,6 +11,20 @@ import java.util.UUID
 class BackupArchiveCodecTest {
     private fun layout()=WidgetLayoutCodec.decode(listOf(File("src/main/assets/widget-layout-default.json"),File("app/src/main/assets/widget-layout-default.json")).first { it.isFile }.readText())
     private fun event(id: String,created: String)=CountdownEvent(id,id,LocalDate.of(2026,10,24),EventType.EVENT,createdAt=Instant.parse(created))
+    @Test fun signedOffsetsSurviveLibraryAndFullBackupRoundTrips() {
+        val doc=layout().copy(renderer="bitmap",layouts=layout().layouts.mapValues { (_,l) -> l.copy(elements=l.elements.map { it.copy(offsetX=-23.4) }) })
+        val entry=WidgetLibraryEntry(UUID.randomUUID().toString(),Instant.EPOCH,Instant.EPOCH,null,null,doc)
+        val raw=BackupArchiveCodec.encode(BackupArchive(CountdownStorageCodec.encode(emptyList()),listOf(entry),EventSortOrder.CREATED_DESC))
+        assertEquals(doc,BackupArchiveCodec.decode(raw).library!!.single().document)
+        assertEquals(doc,WidgetLibraryCodec.decode(WidgetLibraryCodec.encode(WidgetLibraryDocument(listOf(entry)))).entries.single().document)
+    }
+    @Test fun invalidOffsetIsRejectedBeforeBackupImport() {
+        val doc=layout().copy(layouts=layout().layouts.mapValues { (_,l) -> l.copy(elements=l.elements.map { it.copy(offsetX=20.0) }) })
+        val entry=WidgetLibraryEntry(UUID.randomUUID().toString(),Instant.EPOCH,Instant.EPOCH,null,null,doc)
+        val raw=JSONObject(BackupArchiveCodec.encode(BackupArchive(CountdownStorageCodec.encode(emptyList()),listOf(entry),EventSortOrder.TITLE_ASC)))
+        raw.getJSONObject("widgetLibrary").getJSONArray("entries").getJSONObject(0).getJSONObject("layout").getJSONObject("layouts").getJSONObject("large").getJSONArray("elements").getJSONObject(0).put("offsetX",101)
+        assertThrows(Exception::class.java) { BackupArchiveCodec.decode(raw.toString()) }
+    }
     @Test fun completeArchivePreservesEventAndLibraryCreationChronologyAndAlpha() {
         val events=listOf(event("later","2026-10-20T01:00:00Z"),event("earlier","2025-01-02T03:04:05.123456789Z"))
         val doc=layout();val small=doc.layouts.getValue("small").copy(background="#12345678")

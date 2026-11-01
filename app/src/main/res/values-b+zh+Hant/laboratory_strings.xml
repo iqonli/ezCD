@@ -1,0 +1,8 @@
+<resources>
+<string name="ez_laboratory">實驗室</string>
+<string name="ez_theme_color">變更主題色</string>
+<string name="ez_crazy_name">Crazy Mode</string>
+<string name="ez_crazy_description">啟用後，將以最高規格更新主畫面小工具</string>
+<string name="ez_crazy_notification">正在加強更新主畫面小工具，點選進入實驗室。</string>
+<string name="ez_crazy_start_failed">Crazy Mode 啟動失敗。</string>
+</resources>

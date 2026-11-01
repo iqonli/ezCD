@@ -46,7 +46,7 @@
     <string name="ez_widget_config">設定小工具</string>
     <string name="ez_widget_select">綁定事件</string>
     <string name="ez_add_widget">加入主畫面</string>
-    <string name="ez_widget_help">精簡的1×1小工具，顯示名稱和完整天數。長按可調整大小，點選可編輯事件。更換綁定事件可使用桌面的重新設定入口，或重新加入小工具。</string>
+    <string name="ez_widget_help">精簡的1×1小工具，顯示名稱和完整天數。在主畫面長按可調整大小，點選可編輯事件。更換綁定事件可使用啟動器的重新設定入口，或重新加入小工具。</string>
     <string name="ez_widget_manual">目前桌面不支援應用程式內加入。請長按主畫面空白處，選擇小工具並加入ezCD。</string>
     <string name="count_mode_label">計數方式</string>
     <string name="count_mode_down">倒數</string>
@@ -144,7 +144,7 @@
     <string name="ez_layout_weight_range">請輸入 1–1000 的整數</string>
     <string name="ez_layout_text_color">文字顏色</string>
     <string name="ez_layout_auto_color">跟隨事件</string>
-    <string name="ez_layout_top">距頂部距離（文字框中心）</string>
+    <string name="ez_layout_top">文字框中心距頂部距離</string>
     <string name="ez_layout_width">文字框寬度</string>
     <string name="ez_layout_height">文字框高度</string>
     <string name="ez_layout_alignment">框內對齊</string>
@@ -204,7 +204,7 @@
     <string name="ez_backup_on_open">開啟ezCD時</string>
     <string name="ez_backup_on_exit">離開ezCD時</string>
     <string name="ez_auto_backup_failed">自動匯出失敗，請檢查儲存目錄。</string>
-    <string name="ez_layout_from_library">從小元件排版庫</string>
+    <string name="ez_layout_from_library">從小工具排版庫</string>
     <string name="ez_layout_from_file">從檔案</string>
     <string name="ez_library_cycle_size">切換展示尺寸</string>
     <string name="ez_library_rename">重新命名</string>
@@ -223,8 +223,9 @@
     <string name="ez_pool_today">“今天”</string>
     <string name="ez_pool_passed">“已過”</string>
     <string name="ez_library_archived">已封存排版</string>
-    <string name="ez_pin_compat_help">某些系統不支援新增小工具後再次修改，此時請先至設定-小工具排版庫新增排版，儲存後長按-新增至桌面。</string>
+    <string name="ez_pin_compat_help">某些系統不支援新增小工具後再次修改，此時請先至設定-小工具排版庫新增排版，儲存後長按-加入主畫面。</string>
     <string name="ez_pin_placeholder_help">你也可以按下方按鈕新增佔位小工具。</string>
-    <string name="ez_pin_placeholder">新增佔位小工具至桌面</string>
+    <string name="ez_pin_placeholder">加入佔位小工具至主畫面</string>
     <string name="ez_pin_layout_preview">小工具排版預覽</string>
+    <string name="ez_layout_offset_x">文字框左右偏移</string>
 </resources>

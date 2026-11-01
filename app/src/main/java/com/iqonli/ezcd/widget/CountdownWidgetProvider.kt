@@ -31,6 +31,7 @@ class CountdownWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
+        if(CrazyMode.enabled(context) || CrazyRefreshService.active) CrazyMode.syncOnMain(context)
         WidgetUpdateScheduler.cancel(context.applicationContext)
         super.onDisabled(context)
     }
@@ -39,12 +40,13 @@ class CountdownWidgetProvider : AppWidgetProvider() {
         val pending = goAsync()
         val appContext = context.applicationContext
         val ids = appWidgetIds.clone()
-        val snapshot = CountdownTime.snapshot()
         CountdownIo.execute {
             try {
-                updateWidgets(appContext, manager, ids, snapshot)
-                WidgetUpdateScheduler.ensureScheduled(appContext, snapshot)
+                updateWidgets(appContext, manager, ids, CountdownTime.snapshot())
+            } catch(error: Exception) {
+                WidgetMidnightRefresh.failure(appContext,"provider-update",error)
             } finally {
+                runCatching { WidgetUpdateScheduler.ensureScheduled(appContext) }.onFailure { WidgetMidnightRefresh.failure(appContext,"provider-schedule",it) }
                 pending.finish()
             }
         }
@@ -97,11 +99,13 @@ class CountdownWidgetProvider : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
         val pending = goAsync()
         val appContext = context.applicationContext
-        val snapshot = CountdownTime.snapshot()
         CountdownIo.execute {
             try {
-                updateWidget(appContext, manager, appWidgetId, snapshot)
+                updateWidget(appContext, manager, appWidgetId, CountdownTime.snapshot())
+            } catch(error: Exception) {
+                WidgetMidnightRefresh.failure(appContext,"provider-resize",error)
             } finally {
+                runCatching { WidgetUpdateScheduler.ensureScheduled(appContext) }.onFailure { WidgetMidnightRefresh.failure(appContext,"provider-schedule",it) }
                 pending.finish()
             }
         }
@@ -124,16 +128,27 @@ class CountdownWidgetProvider : AppWidgetProvider() {
         private fun updateWidgets(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray,
             snapshot: CountdownTimeSnapshot) {
             runCatching { WidgetLibraryStore(context).sync() }.onFailure { android.util.Log.e("ezCD","Cannot capture widget library",it) }
-            if (appWidgetIds.isEmpty()) { WidgetMidnightRefresh.rendered(context,snapshot);return }
+            if (appWidgetIds.isEmpty()) { markRenderedIfComplete(context,manager,appWidgetIds,snapshot);return }
             val displayContext = LanguageManager.localizedContext(context)
             val preferences = WidgetPreferences(context)
             val renderData = WidgetRenderData.from(CountdownRepository(context).loadResult(), snapshot.today)
+            var failure: Exception?=null
             appWidgetIds.forEach { appWidgetId ->
+                try {
                 val views = buildRemoteViews(context, displayContext, manager, appWidgetId,
                     snapshot.today, preferences.get(appWidgetId), renderData)
                 manager.updateAppWidget(appWidgetId, views)
+                } catch(error: Exception) { failure=error;WidgetMidnightRefresh.failure(context,"widget:$appWidgetId",error) }
             }
-            WidgetMidnightRefresh.rendered(context,snapshot)
+            failure?.let { throw it }
+            markRenderedIfComplete(context,manager,appWidgetIds,snapshot)
+        }
+
+        private fun markRenderedIfComplete(context: Context,manager: AppWidgetManager,ids: IntArray,snapshot: CountdownTimeSnapshot) {
+            val registered=manager.getAppWidgetIds(ComponentName(context,CountdownWidgetProvider::class.java))
+            // A pin/resize refresh of one widget cannot certify all other widgets for today.
+            val updated=ids.toSet()
+            if(registered.all { it in updated }) WidgetMidnightRefresh.rendered(context,snapshot)
         }
 
         private fun buildRemoteViews(

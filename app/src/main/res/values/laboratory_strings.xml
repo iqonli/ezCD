@@ -1,0 +1,8 @@
+<resources>
+<string name="ez_laboratory">Laboratory</string>
+<string name="ez_theme_color">Change theme color</string>
+<string name="ez_crazy_name">Crazy Mode</string>
+<string name="ez_crazy_description">When enabled, refreshes home screen widgets using the most intensive settings.</string>
+<string name="ez_crazy_notification">Enhanced widget refresh is running. Tap to open Laboratory.</string>
+<string name="ez_crazy_start_failed">Could not start Crazy Mode.</string>
+</resources>

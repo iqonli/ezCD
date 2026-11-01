@@ -53,7 +53,7 @@ class WidgetLibraryActivity: BaseActivity() {
     override fun onResume() { super.onResume();load() }
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         if(intent.getBooleanExtra(EXTRA_PICK,false)) return true
-        menu.add(0,1,0,R.string.ez_add).setIcon(R.drawable.ic_action_add).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);return true
+        menu.add(0,1,0,R.string.ez_add).setIcon(com.iqonli.ezcd.ui.NativeUi.themedIcon(this,R.drawable.ic_action_add)).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);return true
     }
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId!=1) return super.onOptionsItemSelected(item)

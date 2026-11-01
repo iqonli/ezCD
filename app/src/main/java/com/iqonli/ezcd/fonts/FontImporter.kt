@@ -10,7 +10,7 @@ import java.io.InputStream
 import java.util.Locale
 
 data class FontImportIssue(val name: String, val reason: String)
-data class FontImportReport(val added: Int, val duplicates: Int, val issues: List<FontImportIssue>, val failures: Int = issues.size)
+data class FontImportReport(val added: Int, val duplicates: Int, val issues: List<FontImportIssue>, val failures: Int = issues.size,val pendingSharing: Int = 0)
 
 /** Archive paths are labels only; no archive entry is ever extracted to its supplied path. */
 class FontImporter(context: Context) {
@@ -18,6 +18,10 @@ class FontImporter(context: Context) {
     private val store = FontStore(this.context)
 
     fun import(uris: List<Uri>, progress: (Int) -> Unit = {}): FontImportReport {
+        val report=store.batchSharing { importBatch(uris,progress) }
+        return report.copy(pendingSharing=store.pendingSharing())
+    }
+    private fun importBatch(uris: List<Uri>, progress: (Int) -> Unit): FontImportReport {
         FontCache.clean(context)
         require(uris.size in 1..MAX_CANDIDATES) { "Too many selected files" }
         var added = 0
@@ -106,10 +110,10 @@ class FontImporter(context: Context) {
             } catch (error: Exception) { issue(name, error) }
             progress(((index + 1) * 100 / uris.size).coerceAtMost(99))
             // An oversized archive ends the whole batch, rather than restarting its byte budget.
-            if (totalBytes > MAX_BATCH_BYTES || candidates > MAX_CANDIDATES || entries > 10000) return FontImportReport(added, duplicates, issues, failures)
+            if (totalBytes > MAX_BATCH_BYTES || candidates > MAX_CANDIDATES || entries > 10000) return FontImportReport(added, duplicates, issues, failures,store.pendingSharing())
         }
         progress(100)
-        return FontImportReport(added, duplicates, issues, failures)
+        return FontImportReport(added, duplicates, issues, failures,store.pendingSharing())
     }
 
     private fun sourceSize(uri: Uri): Long = if (uri.scheme == "file") File(uri.path.orEmpty()).length() else runCatching {

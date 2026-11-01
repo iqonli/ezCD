@@ -1,3 +1,9 @@
+> 当前版本 1.0.20 / versionCode21：外部字体共享协议见 [FONT_SHARING_V1.md](docs/FONT_SHARING_V1.md)，构建和回归见 [1.0.20-validation.md](docs/1.0.20-validation.md)。不改变事件或排版 JSON 格式。下文保留历史维护记录。
+
+> 当前恢复构建：1.0.19／versionCode20；以用户提供的1.0.18源码恢复实验室、主题色和Crazy Mode。此次重新测试和签名，见[恢复验证](docs/1.0.19-recovery-validation.md)，不沿用丢失构建的校验值。
+
+> 1.0.18 维护补充：当前版本为 1.0.18 / versionCode 19，左右偏移使用排版 JSON v4；跨日刷新与迁移、测试及签名说明以 [docs/1.0.18.md](docs/1.0.18.md) 和 [验证记录](docs/1.0.18-validation.md) 为准。下文保留旧版技术说明供参考。
+
 # ezCD
 
 离线日期计数与 1×1 桌面小组件。应用名为 **ezCD**，Android 包名为 `com.iqonli.ezcd`，项目地址为 https://github.com/iqonli/ezCD 。版本 1.0.17，最低 Android 8.0。

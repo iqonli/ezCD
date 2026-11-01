@@ -1,0 +1,1 @@
+<resources><string name="ez_font_share_pending">字体已更新，共享清单待同步，请重新打开字体管理重试。</string><string name="ez_font_share_hint">选择的目录下会生成 ezcd-fonts.json，供兼容 APP 读取。其他 APP 仍需单独获得此目录的访问权限。</string></resources>

@@ -124,6 +124,13 @@ open class FontManagerActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume(); resumed = true; consume(); load()
+        if(!selecting && !session.task.running) {
+            val app=applicationContext
+            FontIo.submit({ FontStore(app).syncSharing() }) { result ->
+                if(!isDestroyed && resumed && result.getOrNull()?.pendingSharing?.let { it>0 }==true)
+                    NativeUi.message(this,getString(R.string.ez_font_share_pending))
+            }
+        }
         if (waitingLocal && DirectoryAccess.full(this)) { waitingLocal = false; localPicker() }
     }
     override fun onPause() { resumed = false; super.onPause() }
@@ -144,7 +151,7 @@ open class FontManagerActivity : BaseActivity() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         if(selecting) return false
         menu.add(0, 2, 0, R.string.ez_font_storage).setIcon(NativeUi.actionIcon(this,"ic_settings_material",R.drawable.ic_action_settings)).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-        menu.add(0, 1, 1, R.string.ez_font_add).setIcon(R.drawable.ic_action_add).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.add(0, 1, 1, R.string.ez_font_add).setIcon(com.iqonli.ezcd.ui.NativeUi.themedIcon(this@FontManagerActivity,R.drawable.ic_action_add)).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         return true
     }
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
@@ -267,12 +274,12 @@ open class FontManagerActivity : BaseActivity() {
         com.iqonli.ezcd.data.CountdownIo.execute { runCatching { com.iqonli.ezcd.widget.CountdownWidgetProvider.updateAllWidgets(app) } }
         completed.fold({ outcome ->
             if (outcome is Outcome.Changed) {
-                NativeUi.message(this, getString(if (outcome.result.pendingCleanup > 0) R.string.ez_font_cleanup_pending
+                NativeUi.message(this, getString(if (outcome.result.pendingSharing > 0) R.string.ez_font_share_pending else if (outcome.result.pendingCleanup > 0) R.string.ez_font_cleanup_pending
                     else if (outcome.deleted) R.string.ez_font_deleted else R.string.ez_font_storage_done))
                 return@fold
             }
             val report = (outcome as Outcome.Imported).report
-            val summary = FontImportSummary.text(this, report)
+            val summary = FontImportSummary.text(this, report).let { if(report.pendingSharing>0) listOf(it,getString(R.string.ez_font_share_pending)).filter(String::isNotBlank).joinToString("\n") else it }
             if (summary.isNotBlank()) NativeUi.message(this, summary)
             if (report.issues.isNotEmpty()) {
                 val text = TextView(this).apply {
@@ -359,6 +366,7 @@ open class FontManagerActivity : BaseActivity() {
                 } else confirmStorage()
             }.setNegativeButton(android.R.string.cancel, null).show()
         val footer=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;val pad=NativeUi.dp(context,20);setPadding(pad,pad,pad,pad) }
+        if(storage.mode==FontStorageMode.DIRECTORY) NativeUi.label(footer,getString(R.string.ez_font_share_hint))
         footer.addView(TextView(this).apply { text=getString(R.string.ez_font_app_display);setTextAppearance(android.R.style.TextAppearance_Material_Title);setTag(R.id.dialog_heading,true) })
         val row=LinearLayout(this);footer.addView(row)
         val selected=groups.flatMap { it.fonts }.firstOrNull { it.id==AppFonts.selected(this) }
@@ -406,7 +414,7 @@ open class FontManagerActivity : BaseActivity() {
         if (actionMode == null) actionMode = startActionMode(object : ActionMode.Callback {
             override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
                 menu.add(0, 1, 0, R.string.ez_font_select_all).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-                menu.add(0, 2, 1, R.string.ez_delete).setIcon(R.drawable.ic_action_delete).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                menu.add(0, 2, 1, R.string.ez_delete).setIcon(com.iqonli.ezcd.ui.NativeUi.themedIcon(this@FontManagerActivity,R.drawable.ic_action_delete)).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
                 return true
             }
             override fun onPrepareActionMode(mode: ActionMode, menu: Menu) = false

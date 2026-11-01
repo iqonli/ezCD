@@ -17,6 +17,7 @@ internal class EventColorChoices(context: Context, initial: Int, pastel: Boolean
     private val choices = mutableListOf<FrameLayout>()
     private val row = LinearLayout(context)
     init {
+        setTag(R.id.theme_skip,true)
         isHorizontalScrollBarEnabled = false
         addView(row, LayoutParams(-2,-2))
         val names = listOf(R.string.ez_red,R.string.ez_orange,R.string.ez_yellow,R.string.ez_green,R.string.ez_cyan,R.string.ez_blue,R.string.ez_purple,R.string.ez_custom,R.string.ez_default_color)
@@ -47,7 +48,7 @@ internal class EventColorChoices(context: Context, initial: Int, pastel: Boolean
                 setTextColor(OpaqueColor.foreground(if (allowAlpha) com.iqonli.ezcd.widget.WidgetColor.overWhite(swatch) else swatch))
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(swatch); cornerRadius = NativeUi.dp(context,3).toFloat()
-                    setStroke(NativeUi.dp(context,if (selected) 3 else 1),if (selected) 0xFF1976D2.toInt() else 0x55777777)
+                    setStroke(NativeUi.dp(context,if (selected) 3 else 1),if (selected) ThemeColors.actionColor(context) else 0x55777777)
                 }
             }
         }
@@ -58,7 +59,8 @@ internal class EventColorChoices(context: Context, initial: Int, pastel: Boolean
 internal class ColorPlane(context: Context, private val hueOnly: Boolean, private val changed: (FloatArray) -> Unit) : View(context) {
     private val hsv = floatArrayOf(0f,1f,1f)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    init { isClickable = true; isFocusable = true; contentDescription = context.getString(if (hueOnly) R.string.ez_hue else R.string.ez_saturation_value) }
+    init {
+        setTag(R.id.theme_skip,true); isClickable = true; isFocusable = true; contentDescription = context.getString(if (hueOnly) R.string.ez_hue else R.string.ez_saturation_value) }
     fun setColor(color: Int) {
         val oldHue = hsv[0]
         Color.colorToHSV(color, hsv)

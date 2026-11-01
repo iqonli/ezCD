@@ -64,7 +64,7 @@ class FontPreviewActivity : BaseActivity() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menu.add(0, 1, 0, R.string.ez_font_information).setIcon(NativeUi.actionIcon(this, "ic_info_outline_material", R.drawable.ic_action_info))
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-        menu.add(0, 2, 1, if(selecting) R.string.ez_font_select else R.string.ez_font_edit_sample).setIcon(if(selecting) getDrawable(R.drawable.ic_font_check) else NativeUi.actionIcon(this, "ic_edit_material", R.drawable.ic_action_edit))
+        menu.add(0, 2, 1, if(selecting) R.string.ez_font_select else R.string.ez_font_edit_sample).setIcon(if(selecting) NativeUi.themedIcon(this,R.drawable.ic_font_check) else NativeUi.actionIcon(this, "ic_edit_material", R.drawable.ic_action_edit))
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         return true
     }
@@ -170,7 +170,7 @@ class FontPreviewActivity : BaseActivity() {
         val fields = listOf(4 to "Full Name", 1 to "Font Family", 2 to "Font Subfamily", 3 to "Unique Subfamily Identification",
             5 to "Version", 6 to "PostScript", 9 to "Designer", 0 to "Copyright", 13 to "License")
         fun field(label: String, value: String) {
-            NativeUi.label(body, label, 16f).apply { setTextColor(0xff1976d2.toInt()); setTypeface(typeface, Typeface.BOLD) }
+            NativeUi.label(body, label, 16f).apply { setTextColor(com.iqonli.ezcd.ui.ThemeColors.actionColor(context));setTag(R.id.theme_text,true); setTypeface(typeface, Typeface.BOLD) }
             TextView(this).apply {
                 text = value.take(16000); textSize = 16f; setTextColor(0xff555555.toInt()); setTextIsSelectable(true)
                 setPadding(NativeUi.dp(context, 4), 0, NativeUi.dp(context, 4), NativeUi.dp(context, 12))

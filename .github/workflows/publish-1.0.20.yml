@@ -1,0 +1,29 @@
+name: Publish verified ezCD release
+on:
+  push:
+    paths: ['.github/workflows/publish-1.0.20.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify required assets
+        run: |
+          test -s docs/FONT_SHARING_V1.md
+          echo "af67ad4864ec8569bc731478aef4fff8785db8d2f4fe3b5410b98d81aaa34093  .release/ezCD-1.0.20.apk" | sha256sum -c -
+          mkdir -p release-assets
+          cp .release/ezCD-1.0.20.apk release-assets/
+          cp docs/FONT_SHARING_V1.md release-assets/ezCD-font-sharing-v1.md
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+      - name: Publish with integration guide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view v1.0.20 >/dev/null 2>&1; then
+            gh release create v1.0.20 --target "$GITHUB_SHA" --title "ezCD 1.0.20" --notes-file docs/release/1.0.20-notes.md
+          fi
+          gh release upload v1.0.20 release-assets/* --clobber
