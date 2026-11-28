@@ -32,6 +32,7 @@
         android:localeConfig="@xml/locales_config"
         android:usesCleartextTraffic="false">
 
+        <activity android:name=".fonts.FontImageActivity" android:exported="false"/>
         <activity
             android:name=".widget.WidgetConfigActivity"
             android:excludeFromRecents="false"

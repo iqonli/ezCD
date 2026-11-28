@@ -1,0 +1,8 @@
+<resources>
+    <string name="ez_font_image">Generate image</string>
+    <string name="ez_font_image_text">Enter text</string>
+    <string name="ez_font_image_background">Background color</string>
+    <string name="ez_font_image_save">Save to album</string>
+    <string name="ez_font_image_saved">Image saved</string>
+    <string name="ez_font_image_error">Could not save image. Check the text, image size and storage access.</string>
+</resources>

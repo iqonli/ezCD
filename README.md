@@ -1,3 +1,9 @@
+## 1.0.22
+
+生成图片支持字号输入框和滑杆（1–512 sp）。文件名为 `ezCD-字体名称-字号-字重[-italic]-Unix秒时间戳.png`。
+
+构建和测试见 [Android CI](../../actions/workflows/android.yml)。原签名构建需要仓库 Secret `EZCD_SIGNING_ARCHIVE_PASSWORD`（现有签名备份 ZIP 的解密密码）；缺少时仍执行检查并提供明确标记的未签名 APK。
+
 # ezCD
 
 > 专注高度自定义的桌面小组件的离线 Android 日期计数工具
@@ -10,11 +16,15 @@
 
 [下载最新版](https://github.com/iqonli/ezCD/releases/latest) | [版本记录](CHANGELOG.md) | [报告问题](https://github.com/iqonli/ezCD/issues)
 
+## 1.0.21
+
+字体预览器底部增加“生成图片”。支持输入文本、斜体、字重、文本/背景RGBA颜色，预览可横向滚动；无损PNG按文字实际绘制边界裁切并保存到Pictures。文件名为`ezCD-字体名称-字重-Unix秒时间戳.png`，仅成功保存后记住配置，不进入备份JSON。详情与验证见[1.0.21验证记录](docs/1.0.21-validation.md)。
+
 ## 介绍
 
 创建一个事件，选择日期，就可以查看距离那一天还有多久，或者已经过去多少天。
 
-除了日期计数，ezCD 还提供小组件排版编辑和字体管理。小组件中的文字、位置、字号、字重、颜色和背景可以自行调整，排版可以保存、复制，也可以通过 JSON 分享。
+除了日期计数，ezCD 还提供小组件排版编辑和字体管理。小组件中的文字、位置、左右偏移、字号、字重、颜色和背景可以自行调整，排版可以保存、复制，也可以通过 JSON 分享。
 
 目前包含：
 
@@ -25,6 +35,8 @@
 - 自定义字体、ZIP 字体包导入、家族与字重分组、字体预览
 - 应用界面字体设置
 - 事件与排版库备份、恢复
+- 实验室：更改主题色、可选 Crazy Mode 加强刷新
+- 外部字体目录共享清单，支持其他兼容 APP 读取字体
 
 应用离线使用，无需账号，没有申请联网权限。
 
@@ -149,6 +161,8 @@
 
 新版本生成的备份不保证能由旧版本读取，请保留原始备份。
 
+偏移范围为 -100%～100%，按小组件宽度计算，负值向左、正值向右；旧排版默认 0。含非零偏移的排版使用 JSON v4，恢复到旧版前请保留备份。
+
 ## 自行编译
 
 普通使用请直接下载 Release，以下内容供需要修改源码的人参考。
@@ -216,7 +230,7 @@ sh gradlew :app:testDebugUnitTest
 sh gradlew -I tools/ui-smoke.init.gradle :app:testDebugUnitTest
 ```
 
-Release 构建需另外配置自己的签名。资源表精简脚本位于 [`tools/optimize-release.py`](tools/optimize-release.py)，详细构建、功能实现与验证记录收录在 [`docs/docs.zip`](docs/docs.zip)。
+Release 构建需另外配置自己的签名。资源表精简脚本位于 [`tools/optimize-release.py`](tools/optimize-release.py)，本版修改说明见 [`docs/1.0.19-recovery-validation.md`](docs/1.0.19-recovery-validation.md)，历史构建、功能实现与验证记录收录在 [`docs/docs.zip`](docs/docs.zip)。
 
 ## 鸣谢与许可证
 
@@ -234,3 +248,4 @@ Release 构建需另外配置自己的签名。资源表精简脚本位于 [`too
 发现问题可以提 [Issue](https://github.com/iqonli/ezCD/issues)，请尽量提供应用版本、Android 版本、手机型号、桌面名称、复现步骤和截图。小组件添加失败时，也可以附上应用提供的诊断信息。
 
 有事没事请加QQ群：743278470，你可以报告错误，寻求帮助
+字体共享接入：[`docs/FONT_SHARING_V1.md`](docs/FONT_SHARING_V1.md)（ezCD 1.0.20+）。

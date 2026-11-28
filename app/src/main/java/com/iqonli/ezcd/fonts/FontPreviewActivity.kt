@@ -130,6 +130,9 @@ class FontPreviewActivity : BaseActivity() {
             override fun afterTextChanged(s: android.text.Editable?)=Unit
         })
         field.error=if(field.text.toString().toIntOrNull()?.let { it in 1..512 }==true) null else getString(R.string.ez_font_custom_size_error)
+        NativeUi.button(body,getString(R.string.ez_font_image)) {
+            startActivity(Intent(this,FontImageActivity::class.java).putExtra(EXTRA_FONT_ID,font!!.id).putExtra("size",customSize))
+        }
         scroll=object: ScrollView(this) {
             private var restore=true
             override fun onLayout(changed: Boolean,l: Int,t: Int,r: Int,b: Int) {

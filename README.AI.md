@@ -1,3 +1,7 @@
+# 当前版本1.0.21 / versionCode22
+
+本次新增字体图片生成页面，说明见docs/1.0.21-validation.md。旧记录保留如下。
+
 > 当前版本 1.0.20 / versionCode21：外部字体共享协议见 [FONT_SHARING_V1.md](docs/FONT_SHARING_V1.md)，构建和回归见 [1.0.20-validation.md](docs/1.0.20-validation.md)。不改变事件或排版 JSON 格式。下文保留历史维护记录。
 
 > 当前恢复构建：1.0.19／versionCode20；以用户提供的1.0.18源码恢复实验室、主题色和Crazy Mode。此次重新测试和签名，见[恢复验证](docs/1.0.19-recovery-validation.md)，不沿用丢失构建的校验值。

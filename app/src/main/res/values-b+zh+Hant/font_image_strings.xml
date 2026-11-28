@@ -1,0 +1,8 @@
+<resources>
+    <string name="ez_font_image">產生圖片</string>
+    <string name="ez_font_image_text">請輸入文字</string>
+    <string name="ez_font_image_background">背景顏色</string>
+    <string name="ez_font_image_save">儲存到相簿</string>
+    <string name="ez_font_image_saved">圖片已儲存</string>
+    <string name="ez_font_image_error">儲存失敗，請檢查文字、圖片尺寸和儲存權限。</string>
+</resources>

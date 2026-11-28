@@ -16,3 +16,4 @@ app/build-ui-smoke/
 *.p12
 
 .kotlin/
+/dist/

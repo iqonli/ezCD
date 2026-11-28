@@ -1,0 +1,70 @@
+name: Android CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check source
+        run: python3 tools/check-source.py
+      - name: Unit tests, lint and release build
+        run: bash gradlew --no-daemon --max-workers=2 :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+      - name: Font UI regression
+        run: bash gradlew --no-daemon --max-workers=2 -I tools/ui-smoke.init.gradle :app:testDebugUnitTest --tests '*FontImageUiTest' --tests '*FontManagerUiTest'
+      - name: Prepare APK
+        shell: bash
+        run: |
+          mkdir -p dist
+          VERSION=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          printf '%s' "$VERSION" > dist/version.txt
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -f -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk "dist/ezCD-$VERSION-unsigned.apk"
+      - name: Sign with original certificate
+        if: github.event_name != 'pull_request'
+        env:
+          EZCD_SIGNING_ARCHIVE_PASSWORD: ${{ secrets.EZCD_SIGNING_ARCHIVE_PASSWORD }}
+        shell: bash
+        run: |
+          if [ -z "$EZCD_SIGNING_ARCHIVE_PASSWORD" ]; then
+            echo '::warning::Set EZCD_SIGNING_ARCHIVE_PASSWORD to produce an installable original-signature APK.'
+            echo 'Signing secret missing: artifact contains an unsigned APK.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 -m pip install pyzipper==0.4.0
+          python3 tools/ci-sign.py
+      - name: Checksums
+        run: cd dist && sha256sum *.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ezCD-apk
+          path: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-and-lint-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+            app/build-ui-smoke/reports/
+            app/build-ui-smoke/test-results/
