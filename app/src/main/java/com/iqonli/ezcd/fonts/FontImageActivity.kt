@@ -35,9 +35,9 @@ class FontImageActivity: BaseActivity() {
         val prefs=getSharedPreferences(PREFS,MODE_PRIVATE)
         val same=prefs.getString("font",null)==id
         config=FontImageConfig(id,state?.getString("text") ?: prefs.getString("text",null) ?: getString(R.string.ez_font_image_text),
-            state?.getInt("size") ?: intent.getIntExtra("size",prefs.getInt("size",100)),
+            state?.getInt("size") ?: if(prefs.contains("size")) prefs.getInt("size",100) else intent.getIntExtra("size",100),
             state?.getInt("weight") ?: if(same) prefs.getInt("weight",400) else 400,
-            state?.getBoolean("italic") ?: (same && prefs.getBoolean("italic",false)),
+            state?.getBoolean("italic") ?: prefs.getBoolean("italic",false),
             state?.getInt("foreground") ?: prefs.getInt("foreground",0xFF000000.toInt()),state?.getInt("background") ?: prefs.getInt("background",0),
             state?.getBoolean("foregroundDefault") ?: prefs.getBoolean("foregroundDefault",true),state?.getBoolean("backgroundDefault") ?: prefs.getBoolean("backgroundDefault",true),
             state?.getBoolean("foregroundCustom") ?: prefs.getBoolean("foregroundCustom",false),state?.getBoolean("backgroundCustom") ?: prefs.getBoolean("backgroundCustom",false))
@@ -81,7 +81,7 @@ class FontImageActivity: BaseActivity() {
             if(isDestroyed || isFinishing) return@submit
             result.onSuccess { (f,fonts) ->
                 font=f;family=FontRuntime.family(fonts,id)
-                if(state==null && !same) config=config.copy(weight=FontStyle.weight(f),italic=FontStyle.italic(f))
+                if(state==null && !same) config=config.copy(weight=FontStyle.weight(f),italic=if(prefs.contains("italic")) config.italic else FontStyle.italic(f))
                 buildStyle();schedule()
             }.onFailure { NativeUi.message(this,getString(R.string.ez_font_load_error)) }
         }

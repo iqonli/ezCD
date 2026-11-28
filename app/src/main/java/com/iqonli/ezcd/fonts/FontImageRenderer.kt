@@ -21,11 +21,9 @@ internal object FontImageRenderer {
         require(c.text.isNotBlank()) { "No visible text" }
         val p=FontRuntime.paint(context,c.fontId,c.weight,c.italic).apply { textSize=c.size*context.resources.displayMetrics.scaledDensity;color=Color.WHITE }
         val width=ceil(Layout.getDesiredWidth(c.text,p).toDouble()).toInt().coerceAtLeast(1)
-        require(width<=32768) { "Image too large" }
-        val guard=ceil(p.textSize*2.0).toInt().coerceAtLeast(8)
+        val guard=ceil(p.textSize.toDouble()).toInt()
         val layout=StaticLayout.Builder.obtain(c.text,0,c.text.length,p,width).setIncludePad(false).build()
         val w=width.toLong()+guard*2L;val h=layout.height.toLong()+guard*2L
-        require(w<=32768 && h<=32768 && w*h<=16_777_216) { "Image too large" }
         val mask=Bitmap.createBitmap(w.toInt(),h.toInt(),Bitmap.Config.ARGB_8888)
         val bounds=Rect(mask.width,mask.height,0,0)
         try {
