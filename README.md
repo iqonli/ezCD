@@ -1,9 +1,3 @@
-## 1.0.22
-
-生成图片支持字号输入框和滑杆（1–512 sp）。文件名为 `ezCD-字体名称-字号-字重[-italic]-Unix秒时间戳.png`。
-
-构建和测试见 [Android CI](../../actions/workflows/android.yml)。原签名构建需要仓库 Secret `EZCD_SIGNING_ARCHIVE_PASSWORD`（现有签名备份 ZIP 的解密密码）；缺少时仍执行检查并提供明确标记的未签名 APK。
-
 # ezCD
 
 > 专注高度自定义的桌面小组件的离线 Android 日期计数工具
@@ -15,10 +9,6 @@
 本项目基于 [CountAway](https://github.com/santirodriguez/CountAway) 修改。新增及修改代码使用 [MIT 许可证](LICENSE)，原 CountAway 部分保留 Apache-2.0 许可证。
 
 [下载最新版](https://github.com/iqonli/ezCD/releases/latest) | [版本记录](CHANGELOG.md) | [报告问题](https://github.com/iqonli/ezCD/issues)
-
-## 1.0.21
-
-字体预览器底部增加“生成图片”。支持输入文本、斜体、字重、文本/背景RGBA颜色，预览可横向滚动；无损PNG按文字实际绘制边界裁切并保存到Pictures。文件名为`ezCD-字体名称-字重-Unix秒时间戳.png`，仅成功保存后记住配置，不进入备份JSON。详情与验证见[1.0.21验证记录](docs/1.0.21-validation.md)。
 
 ## 介绍
 
