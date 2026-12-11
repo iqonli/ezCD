@@ -1,6 +1,6 @@
 # ezCD
 
-> 专注高度自定义的桌面小组件的离线 Android 日期计数工具
+> ezCD=ez Count Day. 专注高度自定义的桌面小组件的离线 Android 日期计数工具
 
 我们的主页：https://github.com/iqonli/iqonli
 
